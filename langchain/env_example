@@ -1,0 +1,28 @@
+# LangChain RAG System Environment Configuration
+
+# OpenAI Configuration (Optional)
+# If you have an OpenAI API key, uncomment and set it below
+# This will enable advanced text generation capabilities
+# OPENAI_API_KEY=your_openai_api_key_here
+
+# Alternative: You can also set the OpenAI model to use
+# OPENAI_MODEL=gpt-3.5-turbo
+
+# Embedding Model Configuration
+# HuggingFace model for embeddings (used when OpenAI is not available)
+# EMBEDDING_MODEL=sentence-transformers/all-MiniLM-L6-v2
+
+# Vector Database Configuration
+# Directory to persist the ChromaDB vector store
+# PERSIST_DIRECTORY=./chroma_db_langchain
+
+# Text Chunking Configuration
+# CHUNK_SIZE=1000
+# CHUNK_OVERLAP=200
+
+# Server Configuration
+# HOST=0.0.0.0
+# PORT=8000
+
+# Logging Configuration
+# LOG_LEVEL=INFO

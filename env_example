@@ -1,0 +1,5 @@
+# OpenAI API Key (optional - for better text generation)
+# Get your API key from: https://platform.openai.com/api-keys
+OPENAI_API_KEY=your_openai_api_key_here
+
+# If you don't have an OpenAI API key, the app will use a simple template-based answer generation

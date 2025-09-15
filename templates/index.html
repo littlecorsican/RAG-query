@@ -1,0 +1,400 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>RAG Query App</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        body {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        
+        .main-container {
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 20px;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.1);
+            backdrop-filter: blur(10px);
+            margin: 2rem auto;
+            padding: 2rem;
+        }
+        
+        .header {
+            text-align: center;
+            margin-bottom: 2rem;
+        }
+        
+        .header h1 {
+            color: #333;
+            font-weight: 700;
+            margin-bottom: 0.5rem;
+        }
+        
+        .header p {
+            color: #666;
+            font-size: 1.1rem;
+        }
+        
+        .query-section {
+            background: #f8f9fa;
+            border-radius: 15px;
+            padding: 2rem;
+            margin-bottom: 2rem;
+        }
+        
+        .form-control {
+            border-radius: 10px;
+            border: 2px solid #e9ecef;
+            padding: 1rem;
+            font-size: 1.1rem;
+        }
+        
+        .form-control:focus {
+            border-color: #667eea;
+            box-shadow: 0 0 0 0.2rem rgba(102, 126, 234, 0.25);
+        }
+        
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border: none;
+            border-radius: 10px;
+            padding: 1rem 2rem;
+            font-weight: 600;
+            transition: transform 0.2s;
+        }
+        
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+        
+        .loading {
+            display: none;
+            text-align: center;
+            padding: 2rem;
+        }
+        
+        .spinner-border {
+            color: #667eea;
+        }
+        
+        .results-section {
+            display: none;
+        }
+        
+        .answer-card {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border-radius: 15px;
+            padding: 2rem;
+            margin-bottom: 2rem;
+        }
+        
+        .document-card {
+            background: white;
+            border-radius: 10px;
+            padding: 1.5rem;
+            margin-bottom: 1rem;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+            border-left: 4px solid #667eea;
+        }
+        
+        .document-title {
+            font-weight: 600;
+            color: #333;
+            margin-bottom: 0.5rem;
+        }
+        
+        .document-content {
+            color: #666;
+            line-height: 1.6;
+        }
+        
+        .similarity-score {
+            background: #e9ecef;
+            color: #495057;
+            padding: 0.25rem 0.75rem;
+            border-radius: 20px;
+            font-size: 0.875rem;
+            font-weight: 500;
+        }
+        
+        .add-document-section {
+            background: #f8f9fa;
+            border-radius: 15px;
+            padding: 2rem;
+            margin-top: 2rem;
+        }
+        
+        .tabs {
+            border-bottom: 2px solid #e9ecef;
+            margin-bottom: 2rem;
+        }
+        
+        .tab-button {
+            background: none;
+            border: none;
+            padding: 1rem 2rem;
+            font-weight: 600;
+            color: #666;
+            cursor: pointer;
+            border-bottom: 3px solid transparent;
+            transition: all 0.3s;
+        }
+        
+        .tab-button.active {
+            color: #667eea;
+            border-bottom-color: #667eea;
+        }
+        
+        .tab-content {
+            display: none;
+        }
+        
+        .tab-content.active {
+            display: block;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="main-container">
+            <div class="header">
+                <h1><i class="fas fa-brain"></i> RAG Query App</h1>
+                <p>Ask questions and get answers based on your document collection</p>
+            </div>
+            
+            <div class="tabs">
+                <button class="tab-button active" onclick="showTab('query')">
+                    <i class="fas fa-search"></i> Query Documents
+                </button>
+                <button class="tab-button" onclick="showTab('add')">
+                    <i class="fas fa-plus"></i> Add Document
+                </button>
+                <button class="tab-button" onclick="showTab('browse')">
+                    <i class="fas fa-folder-open"></i> Browse Documents
+                </button>
+            </div>
+            
+            <!-- Query Tab -->
+            <div id="query-tab" class="tab-content active">
+                <div class="query-section">
+                    <form id="queryForm">
+                        <div class="mb-3">
+                            <label for="question" class="form-label">
+                                <i class="fas fa-question-circle"></i> Your Question
+                            </label>
+                            <textarea 
+                                class="form-control" 
+                                id="question" 
+                                name="question" 
+                                rows="3" 
+                                placeholder="Ask a question about the documents..."
+                                required
+                            ></textarea>
+                        </div>
+                        <div class="mb-3">
+                            <label for="numResults" class="form-label">
+                                <i class="fas fa-list"></i> Number of Results
+                            </label>
+                            <select class="form-control" id="numResults" name="num_results">
+                                <option value="3">3 documents</option>
+                                <option value="5" selected>5 documents</option>
+                                <option value="10">10 documents</option>
+                            </select>
+                        </div>
+                        <button type="submit" class="btn btn-primary">
+                            <i class="fas fa-search"></i> Search & Generate Answer
+                        </button>
+                    </form>
+                </div>
+                
+                <div class="loading" id="loading">
+                    <div class="spinner-border" role="status">
+                        <span class="visually-hidden">Loading...</span>
+                    </div>
+                    <p class="mt-3">Processing your query...</p>
+                </div>
+                
+                <div class="results-section" id="results">
+                    <div class="answer-card" id="answerCard">
+                        <h3><i class="fas fa-lightbulb"></i> Answer</h3>
+                        <div id="answer"></div>
+                    </div>
+                    
+                    <h4><i class="fas fa-file-alt"></i> Relevant Documents</h4>
+                    <div id="documents"></div>
+                </div>
+            </div>
+            
+            <!-- Add Document Tab -->
+            <div id="add-tab" class="tab-content">
+                <div class="add-document-section">
+                    <h3><i class="fas fa-plus-circle"></i> Add New Document</h3>
+                    <form id="addDocumentForm">
+                        <div class="mb-3">
+                            <label for="docTitle" class="form-label">Document Title</label>
+                            <input type="text" class="form-control" id="docTitle" name="title" required>
+                        </div>
+                        <div class="mb-3">
+                            <label for="docContent" class="form-label">Document Content</label>
+                            <textarea class="form-control" id="docContent" name="content" rows="8" required></textarea>
+                        </div>
+                        <button type="submit" class="btn btn-primary">
+                            <i class="fas fa-save"></i> Add Document
+                        </button>
+                    </form>
+                </div>
+            </div>
+            
+            <!-- Browse Documents Tab -->
+            <div id="browse-tab" class="tab-content">
+                <div class="add-document-section">
+                    <h3><i class="fas fa-folder-open"></i> All Documents</h3>
+                    <div id="allDocuments"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        // Tab switching
+        function showTab(tabName) {
+            // Hide all tabs
+            document.querySelectorAll('.tab-content').forEach(tab => {
+                tab.classList.remove('active');
+            });
+            document.querySelectorAll('.tab-button').forEach(btn => {
+                btn.classList.remove('active');
+            });
+            
+            // Show selected tab
+            document.getElementById(tabName + '-tab').classList.add('active');
+            event.target.classList.add('active');
+            
+            // Load documents if browsing tab
+            if (tabName === 'browse') {
+                loadAllDocuments();
+            }
+        }
+        
+        // Query form submission
+        document.getElementById('queryForm').addEventListener('submit', async function(e) {
+            e.preventDefault();
+            
+            const formData = new FormData(this);
+            const question = formData.get('question');
+            const numResults = formData.get('num_results');
+            
+            // Show loading
+            document.getElementById('loading').style.display = 'block';
+            document.getElementById('results').style.display = 'none';
+            
+            try {
+                const response = await fetch('/query', {
+                    method: 'POST',
+                    body: formData
+                });
+                
+                const data = await response.json();
+                
+                if (response.ok) {
+                    displayResults(data);
+                } else {
+                    throw new Error(data.detail || 'An error occurred');
+                }
+            } catch (error) {
+                alert('Error: ' + error.message);
+            } finally {
+                document.getElementById('loading').style.display = 'none';
+            }
+        });
+        
+        // Add document form submission
+        document.getElementById('addDocumentForm').addEventListener('submit', async function(e) {
+            e.preventDefault();
+            
+            const formData = new FormData(this);
+            
+            try {
+                const response = await fetch('/add-document', {
+                    method: 'POST',
+                    body: formData
+                });
+                
+                const data = await response.json();
+                
+                if (response.ok) {
+                    alert('Document added successfully!');
+                    this.reset();
+                } else {
+                    throw new Error(data.detail || 'An error occurred');
+                }
+            } catch (error) {
+                alert('Error: ' + error.message);
+            }
+        });
+        
+        // Display query results
+        function displayResults(data) {
+            document.getElementById('answer').innerHTML = data.answer.replace(/\n/g, '<br>');
+            
+            const documentsDiv = document.getElementById('documents');
+            documentsDiv.innerHTML = '';
+            
+            data.relevant_documents.forEach((doc, index) => {
+                const docCard = document.createElement('div');
+                docCard.className = 'document-card';
+                docCard.innerHTML = `
+                    <div class="d-flex justify-content-between align-items-start mb-2">
+                        <h5 class="document-title">${doc.title}</h5>
+                        <span class="similarity-score">
+                            ${(doc.similarity_score * 100).toFixed(1)}% match
+                        </span>
+                    </div>
+                    <div class="document-content">${doc.content}</div>
+                `;
+                documentsDiv.appendChild(docCard);
+            });
+            
+            document.getElementById('results').style.display = 'block';
+        }
+        
+        // Load all documents
+        async function loadAllDocuments() {
+            try {
+                const response = await fetch('/documents');
+                const data = await response.json();
+                
+                const documentsDiv = document.getElementById('allDocuments');
+                documentsDiv.innerHTML = '';
+                
+                if (data.documents.length === 0) {
+                    documentsDiv.innerHTML = '<p class="text-muted">No documents found.</p>';
+                    return;
+                }
+                
+                data.documents.forEach(doc => {
+                    const docCard = document.createElement('div');
+                    docCard.className = 'document-card';
+                    docCard.innerHTML = `
+                        <h5 class="document-title">${doc.title}</h5>
+                        <p class="document-content">${doc.content.substring(0, 200)}...</p>
+                        <small class="text-muted">
+                            Source: ${doc.source} | 
+                            Created: ${new Date(doc.created_at).toLocaleDateString()}
+                        </small>
+                    `;
+                    documentsDiv.appendChild(docCard);
+                });
+            } catch (error) {
+                console.error('Error loading documents:', error);
+            }
+        }
+    </script>
+</body>
+</html>
